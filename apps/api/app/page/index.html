@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocuMind</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<aside>
+  <h1>DocuMind</h1>
+  <form id="upload">
+    <label for="file">Add a document</label>
+    <input id="file" type="file" accept=".pdf,.md,.txt" required>
+    <button>Upload</button>
+  </form>
+  <p id="note" role="status"></p>
+  <h2>Documents</h2>
+  <ul id="docs"></ul>
+</aside>
+<main>
+  <div id="talk" tabindex="0" aria-label="Conversation"><p class="empty">Upload a document, then ask a question about it. Every answer names the page it came from.</p></div>
+  <form id="ask">
+    <label for="question">Your question</label>
+    <div><input id="question" maxlength="4000" autocomplete="off" required><button>Ask</button></div>
+    <p>Answers can be wrong. Check the page they came from.</p>
+  </form>
+</main>
+<section id="source" aria-label="Source" hidden>
+  <header><h2 id="where" tabindex="-1"></h2><button id="close" type="button">Close</button></header>
+  <blockquote id="snippet"></blockquote>
+  <a id="open" target="_blank" rel="noopener">Open in a new tab</a>
+  <div id="view"></div>
+</section>
+</body>
+</html>
