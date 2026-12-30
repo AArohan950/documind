@@ -14,7 +14,7 @@ from app.rag.parse import SUPPORTED
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
-PUBLIC_COLS = "id, title, filename, mime_type, source_url, status, error, page_count, chunk_count, created_at"
+PUBLIC_COLS = "id, title, filename, mime_type, source_url, status, error, page_count, chunk_count, unread_pages, created_at"
 
 
 def _write_file(path: Path, data: bytes) -> None:

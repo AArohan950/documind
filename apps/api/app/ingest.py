@@ -11,7 +11,7 @@ from psycopg_pool import AsyncConnectionPool
 from app.config import Settings
 from app.rag.chunk import chunk_blocks, embedding_text
 from app.rag.embed import Embedder
-from app.rag.parse import parse_file
+from app.rag.parse import parse_file, unread_pages
 
 log = logging.getLogger("documind.ingest")
 
@@ -39,7 +39,8 @@ async def ingest_document(
         if not chunks:
             raise ValueError("No extractable text. Scanned PDFs need OCR (not supported yet).")
 
-        await _set_status(pool, doc_id, "embedding", page_count=page_count)
+        unread = await asyncio.to_thread(unread_pages, doc["storage_path"])
+        await _set_status(pool, doc_id, "embedding", page_count=page_count, unread_pages=unread)
         texts = [embedding_text(doc["title"], c) for c in chunks]
         vectors = await asyncio.to_thread(embedder.embed, texts)
 
