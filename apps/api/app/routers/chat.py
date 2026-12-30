@@ -32,8 +32,18 @@ async def _history(pool: AsyncConnectionPool, conversation_id: str) -> list[dict
         return await cur.fetchall()
 
 
-async def _ensure_conversation(pool, workspace: str, conversation_id: str | None, title: str) -> str:
+async def _ensure_conversation(
+    pool, settings: Settings, workspace: str, conversation_id: str | None, title: str
+) -> str:
     async with pool.connection() as conn:
+        if settings.demo_questions_per_day:
+            cur = await conn.execute(
+                "SELECT count(*) AS n FROM messages WHERE role = 'user' AND created_at > now() - interval '1 day'"
+            )
+            if (await cur.fetchone())["n"] >= settings.demo_questions_per_day:
+                raise HTTPException(
+                    429, "The demo has answered all its questions for today. Please come back tomorrow."
+                )
         if conversation_id:
             cur = await conn.execute(
                 "SELECT id FROM conversations WHERE id::text = %s AND workspace_id = %s",
@@ -94,7 +104,7 @@ async def chat_stream(
     workspace: str = Depends(workspace_dep),
 ):
     """Server-Sent Events: meta -> token* -> citations -> done."""
-    conversation_id = await _ensure_conversation(pool, workspace, req.conversation_id, req.message)
+    conversation_id = await _ensure_conversation(pool, settings, workspace, req.conversation_id, req.message)
     history = await _history(pool, conversation_id)
 
     async def events() -> AsyncIterator[str]:
@@ -138,7 +148,7 @@ async def chat_sync(
     workspace: str = Depends(workspace_dep),
 ):
     """Same pipeline, one JSON response. Handy for tests, scripts and the eval harness."""
-    conversation_id = await _ensure_conversation(pool, workspace, req.conversation_id, req.message)
+    conversation_id = await _ensure_conversation(pool, settings, workspace, req.conversation_id, req.message)
     history = await _history(pool, conversation_id)
     citations, done = [], {}
     async for ev in answer(
@@ -161,8 +171,12 @@ async def chat_sync(
 
 @router.get("/conversations")
 async def list_conversations(
-    pool: AsyncConnectionPool = Depends(pool_dep), workspace: str = Depends(workspace_dep)
+    pool: AsyncConnectionPool = Depends(pool_dep),
+    settings: Settings = Depends(settings_dep),
+    workspace: str = Depends(workspace_dep),
 ):
+    if settings.demo_questions_per_day:
+        return []  # visitors must not see each other's questions
     async with pool.connection() as conn:
         cur = await conn.execute(
             "SELECT id, title, created_at FROM conversations c WHERE workspace_id = %s "

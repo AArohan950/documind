@@ -10,6 +10,7 @@ apps/api/app/        FastAPI: main.py, config.py (every setting), ingest.py
 apps/api/migrations/ plain SQL, applied in order; add a new file, never change an applied one
 apps/api/scripts/    ingest_folder, ask, list_models
 apps/api/tests/      test_units.py (no database), test_api.py (needs TEST_DATABASE_URL)
+apps/api/samples/    made-up documents for the public demo (docs/deploy.md)
 corpus/  evals/      sample documents, test questions
 ```
 

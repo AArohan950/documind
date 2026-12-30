@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -8,12 +9,15 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.db import make_pool
+from app.ingest import ingest_folder
 from app.migrate import migrate
 from app.rag.embed import make_embedder
 from app.rag.llm import make_llm
 from app.routers import chat, documents
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+SAMPLES = Path(__file__).parent.parent / "samples"
 
 
 @asynccontextmanager
@@ -27,6 +31,10 @@ async def lifespan(app: FastAPI):
     await app.state.pool.open()
     app.state.embedder = make_embedder(settings)
     app.state.llm = make_llm(settings)
+    if settings.demo_questions_per_day:  # in the background: the page opens while the samples are read
+        app.state.samples = asyncio.create_task(
+            ingest_folder(app.state.pool, settings, app.state.embedder, SAMPLES)
+        )
     yield
     await app.state.pool.close()
 
@@ -47,7 +55,12 @@ async def health():
     async with app.state.pool.connection() as conn:
         await conn.execute("SELECT 1")
     s = get_settings()
-    return {"status": "ok", "chat_model": s.chat_model, "embed_provider": s.embed_provider}
+    return {
+        "status": "ok",
+        "chat_model": s.chat_model,
+        "embed_provider": s.embed_provider,
+        "demo": s.demo_questions_per_day > 0,
+    }
 
 
 # Last, so that every API route comes first.

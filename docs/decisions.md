@@ -55,3 +55,8 @@ FastAPI BackgroundTasks are enough for a curated corpus ingested by admins. A qu
 People need something to use and to contribute to now. `apps/api/app/page/` is HTML, CSS and JavaScript without a build
 step, so one command runs everything, on a laptop or a server. A phone or desktop app would add work and no new ability:
 the documents and the model are on the server anyway.
+
+### D10: The public demo is read-only (Dec 30)
+There are no accounts, so on an open website anyone could remove documents, read other people's questions and use up the AI key.
+One setting, `DEMO_QUESTIONS_PER_DAY`, closes all three. The samples are made up and part of the repository, because free hosts
+keep no files: they are copied in again at every start.

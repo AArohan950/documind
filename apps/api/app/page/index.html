@@ -4,36 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DocuMind</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="Ask questions about your documents and get answers that name the exact page.">
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <aside>
-  <h1>DocuMind</h1>
-  <form id="upload">
-    <label for="file">Add a document</label>
-    <input id="file" type="file" accept=".pdf,.md,.txt" required>
-    <button>Upload</button>
-  </form>
-  <p id="note" role="status"></p>
-  <h2>Documents</h2>
-  <ul id="docs"></ul>
-  <h2>Conversations</h2>
-  <button id="new" type="button" class="quiet">New conversation</button>
-  <ul id="chats"></ul>
+  <h1><img src="icon.svg" alt="" width="30" height="30">DocuMind</h1>
+  <p id="demo" hidden>This is a public demo with made-up sample documents. To use your own, <a href="https://github.com/Yagnik-Trivedi/documind#quick-start">run DocuMind yourself</a>.</p>
+  <details id="shelf" open>
+    <summary>Documents <span id="count"></span></summary>
+    <ul id="docs"></ul>
+    <form id="upload">
+      <input id="file" type="file" accept=".pdf,.md,.txt" multiple>
+      <label for="file"><b>Add documents</b><span>Choose files or drop them here. PDF, Markdown or text.</span></label>
+    </form>
+    <p id="note" role="status"></p>
+  </details>
+  <details id="past" open>
+    <summary>Earlier questions</summary>
+    <ul id="chats"></ul>
+  </details>
 </aside>
 <main>
-  <div id="talk" tabindex="0" aria-label="Conversation"><p class="empty">Upload a document, then ask a question about it. Every answer names the page it came from.</p></div>
+  <button id="new" type="button" class="plain" hidden>New conversation</button>
+  <div id="talk" tabindex="0" aria-label="Conversation">
+    <div id="welcome">
+      <div class="sheet" aria-hidden="true"><i></i><i></i><i class="marked"></i><i></i><i></i><b>Page 4</b></div>
+      <h2>Ask your documents. See the page.</h2>
+      <p id="hello"></p>
+      <div id="examples" hidden></div>
+    </div>
+  </div>
   <form id="ask">
     <label for="question">Your question</label>
-    <div><input id="question" maxlength="4000" autocomplete="off" required><button>Ask</button></div>
-    <p>Answers can be wrong. Check the page they came from.</p>
+    <div><textarea id="question" rows="1" maxlength="4000" required></textarea><button>Ask</button></div>
+    <p>Answers can be wrong. Open the page and check.</p>
   </form>
 </main>
-<section id="source" aria-label="Source" hidden>
-  <header><h2 id="where" tabindex="-1"></h2><button id="close" type="button">Close</button></header>
-  <blockquote id="snippet"></blockquote>
+<section id="source" aria-labelledby="where" hidden>
+  <header><h2 id="where" tabindex="-1"></h2><button id="close" type="button" class="plain">Close</button></header>
+  <blockquote id="snippet" tabindex="0"></blockquote>
   <a id="open" target="_blank" rel="noopener">Open in a new tab</a>
   <div id="view"></div>
 </section>

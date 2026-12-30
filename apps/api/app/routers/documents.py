@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from psycopg_pool import AsyncConnectionPool
 
 from app.config import Settings
-from app.deps import embedder_dep, pool_dep, settings_dep, workspace_dep
+from app.deps import embedder_dep, not_in_demo, pool_dep, settings_dep, workspace_dep
 from app.ingest import ingest_document
 from app.rag.embed import Embedder
 from app.rag.parse import SUPPORTED
@@ -29,7 +29,7 @@ async def _safe_ingest(pool, settings, embedder, doc_id: str) -> None:
         pass  # status='failed' + error are already stored on the document row
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[Depends(not_in_demo)])
 async def upload(
     background: BackgroundTasks,
     file: UploadFile,
@@ -128,7 +128,7 @@ async def get_file(
     )
 
 
-@router.delete("/{doc_id}", status_code=204)
+@router.delete("/{doc_id}", status_code=204, dependencies=[Depends(not_in_demo)])
 async def delete_document(
     doc_id: str, pool: AsyncConnectionPool = Depends(pool_dep), workspace: str = Depends(workspace_dep)
 ):

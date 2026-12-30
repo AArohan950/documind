@@ -13,5 +13,10 @@ async def _configure(conn: AsyncConnection) -> None:
 
 def make_pool(settings: Settings) -> AsyncConnectionPool:
     return AsyncConnectionPool(
-        settings.database_url, min_size=1, max_size=10, configure=_configure, open=False
+        settings.database_url,
+        min_size=1,
+        max_size=10,
+        configure=_configure,
+        check=AsyncConnectionPool.check_connection,  # hosted databases close quiet connections
+        open=False,
     )
