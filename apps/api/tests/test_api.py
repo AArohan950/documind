@@ -113,7 +113,11 @@ def test_chat_stream_sse_and_followup(client):
     ).json()
     assert follow["rewritten_query"] is not None
     conv = client.get(f"/conversations/{done['conversation_id']}").json()
-    assert len(conv["messages"]) == 4
+    assert [m["role"] for m in conv["messages"]] == ["user", "assistant"] * 2
+    sources = conv["messages"][3]["citations"]
+    assert sources[0]["marker"] == 1 and sources[0]["page"] == follow["citations"][0]["page"]
+    assert conv["messages"][0]["citations"] == []
+    assert client.get("/conversations").json()[0]["id"] == done["conversation_id"]
 
 
 def test_feedback(client):

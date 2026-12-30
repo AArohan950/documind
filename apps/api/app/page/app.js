@@ -76,15 +76,44 @@ function cite(answer, text, citations) {
   answer.replaceChildren(...parts);
 }
 
+const welcome = $(".empty");
+const bubble = (words) => el("p", { className: "question" }, words);
+function current(id) {
+  conversation = id;
+  document.querySelectorAll("#chats button").forEach((b) => (b.ariaCurrent = String(b.value === id)));
+}
+async function conversations() {
+  const all = await (await api("conversations")).json();
+  $("#chats").replaceChildren(...all.map((c) => {
+    const b = el("button", { type: "button", className: "quiet", value: c.id }, c.title);
+    b.onclick = () => openConversation(c.id).catch((e) => note(e.message));
+    return el("li", {}, b);
+  }));
+  current(conversation);
+}
+async function openConversation(id) {
+  const { messages } = await (await api(`conversations/${id}`)).json();
+  close();
+  $("#talk").replaceChildren(...messages.map((m) => {
+    if (m.role === "user") return bubble(m.content);
+    const answer = el("p", { className: "answer" });
+    cite(answer, m.content, m.citations);
+    return answer;
+  }));
+  current(id);
+  $("#talk").focus();
+}
+$("#new").onclick = () => { close(); $("#talk").replaceChildren(welcome); current(null); $("#question").focus(); };
+
 $("#ask").onsubmit = async (e) => {
   e.preventDefault();
   const button = e.target.querySelector("button"), message = $("#question").value.trim(), talk = $("#talk");
   if (!message) return;
   $(".empty")?.remove();
   const answer = el("p", { className: "answer", ariaBusy: "true" }, "Looking through your documents…");
-  talk.append(el("p", { className: "question" }, message), answer);
+  talk.append(bubble(message), answer);
   talk.scrollTop = talk.scrollHeight;
-  button.disabled = true;
+  button.disabled = $("#new").disabled = $("#chats").inert = true; // one conversation at a time
   let text = "", rest = "", citations = [], finished = false;
   try {
     const r = await api("chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, conversation_id: conversation }) });
@@ -107,8 +136,10 @@ $("#ask").onsubmit = async (e) => {
     $("#question").value = "";
   } catch (x) { answer.textContent = x.message; answer.classList.add("failed"); }
   answer.ariaBusy = "false";
-  button.disabled = false;
+  button.disabled = $("#new").disabled = $("#chats").inert = false;
   $("#question").focus();
+  conversations().catch((x) => note(x.message));
 };
 
 documents().catch((e) => note(e.message));
+conversations().catch((e) => note(e.message));

@@ -62,7 +62,8 @@ deterministic stand-ins, which is how the tests run.
 | `DELETE` | `/documents/{id}` | Remove a document and its chunks |
 | `POST` | `/chat` | **SSE stream**: `meta` → `token`… → `citations` → `done` |
 | `POST` | `/chat/sync` | Same pipeline, one JSON response |
-| `GET` | `/conversations/{id}` | History |
+| `GET` | `/conversations` | Earlier conversations, newest first |
+| `GET` | `/conversations/{id}` | One conversation, with its sources |
 | `POST` | `/messages/{id}/feedback` | 👍 / 👎 (`{"value": 1 \| -1}`) |
 | `GET` | `/health` | Liveness + configured model |
 

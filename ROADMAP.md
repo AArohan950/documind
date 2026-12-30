@@ -4,7 +4,7 @@
 
 | Order | What |
 |---|---|
-| 1 | Better page: earlier conversations, highlighted passages, phones |
+| 1 | Better page: highlighted passages, phones |
 | 2 | 50 test questions and a script that scores every change |
 | 3 | Scanned PDFs, Hindi and Gujarati questions |
 | 4 | Large uploads in the background, with progress |
