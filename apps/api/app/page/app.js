@@ -26,7 +26,10 @@ async function documents() {
       try { await api(`documents/${d.id}`, { method: "DELETE" }); await documents(); } catch (e) { note(e.message); }
     };
     const state = d.status === "ready" ? `${d.page_count} page${d.page_count === 1 ? "" : "s"}` : d.error || words[d.status];
-    return el("li", {}, el("b", {}, d.title), el("span", { className: d.status }, state), remove);
+    const item = el("li", {}, el("b", {}, d.title), el("span", { className: d.status }, state));
+    if (d.unread_pages.length) item.append(el("span", { className: "failed" }, `Scanned, could not be read: page${d.unread_pages.length === 1 ? "" : "s"} ${d.unread_pages.join(", ")}`));
+    item.append(remove);
+    return item;
   }));
   if (!docs.length) $("#docs").append(el("li", {}, "Nothing here yet."));
   if (docs.some((d) => !["ready", "failed"].includes(d.status))) setTimeout(() => documents().catch((e) => note(e.message)), 1500);

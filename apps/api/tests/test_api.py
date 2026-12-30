@@ -121,6 +121,21 @@ def test_feedback(client):
     assert client.post(f"/messages/{r['message_id']}/feedback", json={"value": 1}).status_code == 204
 
 
+def test_scanned_pages_are_named(client):
+    doc = pymupdf.open("pdf", _make_pdf())
+    picture = pymupdf.Pixmap(pymupdf.csGRAY, pymupdf.IRect(0, 0, 20, 20), False)
+    picture.clear_with(200)
+    doc.new_page().insert_image(pymupdf.Rect(0, 0, 200, 200), pixmap=picture)
+    doc.new_page()  # empty: nothing to read, so nothing is missing
+    up = client.post("/documents", files={"file": ("part-scan.pdf", doc.tobytes(), "application/pdf")}).json()
+    try:
+        got = client.get(f"/documents/{up['id']}").json()
+        assert got["status"] == "ready" and got["page_count"] == 4
+        assert got["unread_pages"] == [3]
+    finally:
+        client.delete(f"/documents/{up['id']}")
+
+
 def test_file_of_a_document(client):
     pdf = _make_pdf()
     doc = client.post("/documents", files={"file": ("again.pdf", pdf, "application/pdf")}).json()

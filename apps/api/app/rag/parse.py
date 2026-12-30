@@ -91,6 +91,14 @@ def parse_pdf(path: Path) -> tuple[list[Block], int]:
     return blocks, page_count
 
 
+def unread_pages(path: str | Path) -> list[int]:
+    """Pages with a picture but no text, such as scans. Empty pages don't count."""
+    if Path(path).suffix.lower() != ".pdf":
+        return []
+    with pymupdf.open(path) as doc:
+        return [n for n, page in enumerate(doc, start=1) if page.get_images() and not page.get_text().strip()]
+
+
 def parse_markdown(text: str) -> list[Block]:
     blocks: list[Block] = []
     para: list[str] = []
