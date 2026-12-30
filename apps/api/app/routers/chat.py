@@ -25,7 +25,8 @@ class ChatRequest(BaseModel):
 async def _history(pool: AsyncConnectionPool, conversation_id: str) -> list[dict]:
     async with pool.connection() as conn:
         cur = await conn.execute(
-            "SELECT role, content FROM messages WHERE conversation_id::text = %s ORDER BY created_at",
+            "SELECT role, content FROM messages WHERE conversation_id::text = %s "
+            "ORDER BY created_at, role DESC",  # both are saved at the same moment: the user's comes first
             (conversation_id,),
         )
         return await cur.fetchall()
@@ -158,6 +159,20 @@ async def chat_sync(
     return {**done, "citations": citations, "message_id": message_id, "conversation_id": conversation_id}
 
 
+@router.get("/conversations")
+async def list_conversations(
+    pool: AsyncConnectionPool = Depends(pool_dep), workspace: str = Depends(workspace_dep)
+):
+    async with pool.connection() as conn:
+        cur = await conn.execute(
+            "SELECT id, title, created_at FROM conversations c WHERE workspace_id = %s "
+            "AND EXISTS (SELECT 1 FROM messages WHERE conversation_id = c.id) "
+            "ORDER BY created_at DESC LIMIT 50",
+            (workspace,),
+        )
+        return await cur.fetchall()
+
+
 @router.get("/conversations/{conversation_id}")
 async def get_conversation(
     conversation_id: str,
@@ -174,10 +189,25 @@ async def get_conversation(
             raise HTTPException(404, "Conversation not found")
         cur = await conn.execute(
             "SELECT id, role, content, created_at, feedback FROM messages "
-            "WHERE conversation_id::text = %s ORDER BY created_at",
+            "WHERE conversation_id::text = %s ORDER BY created_at, role DESC",
             (conversation_id,),
         )
-        return {**conv, "messages": await cur.fetchall()}
+        messages = await cur.fetchall()
+        # A source is missing here when its document was removed since.
+        cur = await conn.execute(
+            "SELECT mc.message_id, mc.marker, d.id AS document_id, d.title, c.section_path AS section, "
+            "c.page_start AS page, left(c.content, 400) AS snippet "
+            "FROM message_citations mc JOIN messages m ON m.id = mc.message_id "
+            "JOIN chunks c ON c.id = mc.chunk_id JOIN documents d ON d.id = c.document_id "
+            "WHERE m.conversation_id::text = %s ORDER BY mc.marker",
+            (conversation_id,),
+        )
+        sources = await cur.fetchall()
+    for m in messages:
+        m["citations"] = [
+            {k: v for k, v in s.items() if k != "message_id"} for s in sources if s["message_id"] == m["id"]
+        ]
+    return {**conv, "messages": messages}
 
 
 class Feedback(BaseModel):
