@@ -60,3 +60,8 @@ the documents and the model are on the server anyway.
 There are no accounts, so on an open website anyone could remove documents, read other people's questions and use up the AI key.
 One setting, `DEMO_QUESTIONS_PER_DAY`, closes all three. The samples are made up and part of the repository, because free hosts
 keep no files: they are copied in again at every start.
+
+### D11: The fast model steps in (Dec 30)
+On the first day online `gemini-3.8-flash` did not start one answer within 100 seconds, and others report the same on busy days.
+`FAST_MODEL` now answers when `CHAT_MODEL` has not started within `LLM_PATIENCE_S`, or fails. Every answer is stored with the model
+that wrote it, so scores can leave these out. The public demo uses the fast model from the start.

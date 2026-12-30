@@ -2,6 +2,7 @@
 condense -> embed -> hybrid retrieve -> generate (streamed) -> resolve citations."""
 
 import asyncio
+import logging
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -19,10 +20,27 @@ from app.rag.streaming import ThinkStripper
 NOT_FOUND = "I couldn't find this in the uploaded documents. Try rephrasing, or upload the relevant document."
 
 
+log = logging.getLogger("documind.pipeline")
+
+
 @dataclass
 class Event:
     name: str  # "meta" | "token" | "citations" | "done"
     data: object
+
+
+async def _start(llm: LLM, settings: Settings, messages: list[dict], usage: Usage):
+    """The model that answers, its first words, and the rest. A busy CHAT_MODEL can hang for minutes."""
+    chat, fast = settings.chat_model, settings.fast_model
+    if fast and fast != chat:
+        stream = llm.stream(messages, chat, usage)
+        try:
+            return chat, await asyncio.wait_for(anext(stream, ""), settings.llm_patience_s), stream
+        except Exception as exc:
+            log.warning("%s did not start (%s); %s answers", chat, exc or type(exc).__name__, fast)
+        chat = fast
+    stream = llm.stream(messages, chat, usage)
+    return chat, await anext(stream, ""), stream
 
 
 async def answer(
@@ -53,18 +71,20 @@ async def answer(
     t_retrieved = time.perf_counter()
 
     usage = Usage()
-    full, ttft = "", None
+    full, ttft, model = "", None, settings.chat_model
     if not context:
         full = NOT_FOUND
         yield Event("token", full)
     else:
         stripper = ThinkStripper()
-        async for piece in llm.stream(build_messages(question, context), settings.chat_model, usage):
+        model, piece, rest = await _start(llm, settings, build_messages(question, context), usage)
+        while piece:
             visible = stripper.feed(piece)
             if visible:
                 ttft = ttft or time.perf_counter()
                 full += visible
                 yield Event("token", visible)
+            piece = await anext(rest, "")
         tail = stripper.flush()
         if tail:
             full += tail
@@ -85,6 +105,6 @@ async def answer(
             "retrieval_ms": round((t_retrieved - t0) * 1000),
             "ttft_ms": round((ttft - t0) * 1000) if ttft else None,
             "latency_ms": round((t_end - t0) * 1000),
-            "model": settings.chat_model,
+            "model": model,
         },
     )

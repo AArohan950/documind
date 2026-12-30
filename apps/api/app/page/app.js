@@ -43,6 +43,7 @@ async function documents() {
   $("#hello").textContent = ready ? `${plural(ready, "document")} ready. Ask in your own words, and every answer names the page it came from.`
     : docs.length ? "Your documents are being read. You can ask as soon as one is ready." : "Add a PDF, then ask about it in your own words. Every answer names the page it came from.";
   $("#examples").hidden = !ready;
+  $("#add").hidden = demo || docs.length > 0;
   if (docs.some((d) => !["ready", "failed"].includes(d.status))) setTimeout(() => documents().catch((e) => note(e.message)), 1500);
 }
 $("#examples").append(...examples.map((q) => el("button", { type: "button", className: "plain", onclick: () => { $("#question").value = q; $("#ask").requestSubmit(); } }, q)));
@@ -64,6 +65,7 @@ async function upload(files) {
   note(problems.join(" ") || (files.length === 1 ? "Added." : `Added ${files.length} documents.`));
   await documents().catch((e) => note(e.message));
 }
+$("#add").onclick = () => $("#file").click();
 $("#file").onchange = (e) => upload([...e.target.files]);
 const dropping = (e) => !demo && e.dataTransfer.types.includes("Files");
 addEventListener("dragover", (e) => { if (dropping(e)) { e.preventDefault(); document.body.classList.add("dropping"); } });
