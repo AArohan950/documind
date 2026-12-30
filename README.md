@@ -2,7 +2,7 @@
 
 **Ask questions about your documents and get answers that cite the exact page, or say that it is not there.**
 
-[![Tests](https://github.com/Yagnik-Trivedi/documind-oss/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Yagnik-Trivedi/documind-oss/actions/workflows/ci.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE) [![Good first issues](https://img.shields.io/github/issues/Yagnik-Trivedi/documind-oss/good%20first%20issue?label=good%20first%20issues&color=0e8a16)](https://github.com/Yagnik-Trivedi/documind-oss/labels/good%20first%20issue)
+[![Tests](https://github.com/Yagnik-Trivedi/documind/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Yagnik-Trivedi/documind/actions/workflows/ci.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE) [![Good first issues](https://img.shields.io/github/issues/Yagnik-Trivedi/documind/good%20first%20issue?label=good%20first%20issues&color=0e8a16)](https://github.com/Yagnik-Trivedi/documind/labels/good%20first%20issue)
 
 ![An answer with its page number, and the cited page open beside it](docs/images/answer.png)
 
@@ -45,7 +45,7 @@ Prerequisites: Docker Desktop, [uv](https://docs.astral.sh/uv/), Git, and **eith
 (Google AI Studio) **or** Ollama. [.env.example](.env.example) explains both.
 
 ```powershell
-git clone https://github.com/Yagnik-Trivedi/documind-oss.git; cd documind-oss
+git clone https://github.com/Yagnik-Trivedi/documind.git; cd documind
 Copy-Item .env.example .env          # add GEMINI_API_KEY (or switch to the Ollama block)
 docker compose up -d db              # Postgres + pgvector
 
