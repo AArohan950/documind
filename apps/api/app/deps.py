@@ -1,4 +1,4 @@
-from fastapi import Request
+from fastapi import HTTPException, Request
 from psycopg_pool import AsyncConnectionPool
 
 from app.config import Settings, get_settings
@@ -25,3 +25,8 @@ def llm_dep(request: Request) -> LLM:
 def workspace_dep(request: Request) -> str:
     # Auth + multi-tenant workspaces come later (Better Auth JWT). Until then everyone shares one.
     return get_settings().default_workspace
+
+
+def not_in_demo() -> None:
+    if get_settings().demo_questions_per_day:
+        raise HTTPException(403, "This is a public demo. Run DocuMind yourself to add or remove documents.")

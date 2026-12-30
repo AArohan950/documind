@@ -10,6 +10,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY app ./app
 COPY migrations ./migrations
 COPY scripts ./scripts
+COPY samples ./samples
 
 ENV PATH="/app/.venv/bin:$PATH"
 RUN useradd --create-home appuser && mkdir -p /data/uploads && chown -R appuser /data /app

@@ -61,6 +61,8 @@ deterministic stand-ins, which is how the tests run.
 
 **Without installing Python:** `docker compose up -d --build` starts the database and the website together.
 
+**Online:** [docs/deploy.md](docs/deploy.md) sets up a public demo or a site for your team.
+
 ## API
 | Method | Path | |
 |---|---|---|

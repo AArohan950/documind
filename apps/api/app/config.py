@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     # --- Web ------------------------------------------------------------------
     cors_origins: str = "http://localhost:3000"
     default_workspace: str = "public"
+    # Above 0 this is a public demo: only the sample documents, nobody can add or remove any, visitors do
+    # not see each other's questions, and all of them together can ask this many in 24 hours.
+    demo_questions_per_day: int = 0
 
 
 @lru_cache

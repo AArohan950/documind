@@ -157,6 +157,51 @@ def test_file_of_a_document(client):
             conn.execute("UPDATE documents SET workspace_id = 'public' WHERE id = %s", (doc["id"],))
 
 
+def test_public_demo(client, monkeypatch):
+    from app.config import get_settings
+
+    doc = client.post("/documents", files={"file": ("demo.pdf", _make_pdf(), "application/pdf")}).json()
+    before = client.post("/chat/sync", json={"message": "who is eligible"}).json()
+    asked = sum(
+        m["role"] == "user"
+        for c in client.get("/conversations").json()
+        for m in client.get(f"/conversations/{c['id']}").json()["messages"]
+    )
+    monkeypatch.setattr(get_settings(), "demo_questions_per_day", asked + 1)
+
+    assert client.get("/health").json()["demo"] is True
+    assert client.post("/documents", files={"file": ("x.txt", b"hello", "text/plain")}).status_code == 403
+    assert client.delete(f"/documents/{doc['id']}").status_code == 403
+    assert client.get("/conversations").json() == []
+    assert client.get(f"/conversations/{before['conversation_id']}").status_code == 200  # by its own address
+    assert client.post("/chat/sync", json={"message": "last one today"}).status_code == 200
+    assert client.post("/chat/sync", json={"message": "one too many"}).status_code == 429
+    assert client.post("/chat", json={"message": "one too many"}).status_code == 429
+
+
+def test_samples_folder_is_read_once_and_its_files_come_back(client, tmp_path):
+    from app.config import get_settings
+    from app.ingest import ingest_folder
+    from app.main import SAMPLES, app
+
+    def run():
+        client.portal.call(ingest_folder, app.state.pool, get_settings(), app.state.embedder, SAMPLES)
+        return {d["filename"]: d for d in client.get("/documents").json() if d["title"].startswith("Sample")}
+
+    docs = run()
+    assert len(docs) == len(list(SAMPLES.glob("*.pdf"))) > 0
+    assert all(d["status"] == "ready" for d in docs.values())
+    with psycopg.connect(TEST_DB, autocommit=True) as conn:  # as after a restart on a host without a disk
+        for (path,) in conn.execute(
+            "SELECT storage_path FROM documents WHERE title LIKE 'Sample%'"
+        ).fetchall():
+            os.unlink(path)
+    assert {k: d["id"] for k, d in run().items()} == {k: d["id"] for k, d in docs.items()}
+    assert all(client.get(f"/documents/{d['id']}/file").status_code == 200 for d in docs.values())
+    for d in docs.values():
+        client.delete(f"/documents/{d['id']}")
+
+
 def test_page_is_served(client):
     assert "DocuMind" in client.get("/").text
     assert client.get("/app.js").status_code == 200

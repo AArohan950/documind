@@ -8,6 +8,6 @@
 | 2 | 50 test questions and a script that scores every change |
 | 3 | Scanned PDFs, Hindi and Gujarati questions |
 | 4 | Large uploads in the background, with progress |
-| Later | Accounts and private workspaces, a public demo, Word files |
+| Later | Accounts and private workspaces, Word files |
 
 **What it is:** a website that you run on your own computer or server and open in any browser, also on a phone. No separate app is planned; it can later be installed from the browser.
