@@ -6,7 +6,7 @@
 
 ### [Try the live demo](https://documind-demo-c273.onrender.com)
 
-It runs on free hosting, so the first visit can take a minute. It answers questions about three made-up documents.
+It answers questions about three made-up documents. The website runs on [Render](https://render.com) and the database on [Supabase](https://supabase.com), both on free plans, so the first visit can take a minute. How it is set up: [docs/deploy.md](docs/deploy.md).
 
 ![An answer with its page number, and the cited page open beside it](docs/images/answer.png)
 
