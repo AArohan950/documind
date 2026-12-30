@@ -4,6 +4,7 @@ services:
     name: documind-demo
     runtime: docker
     plan: free
+    region: singapore # beside the database
     rootDir: apps/api
     healthCheckPath: /health
     autoDeployTrigger: checksPass
