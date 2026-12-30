@@ -28,7 +28,12 @@ class OpenAICompatLLM:
         is_local = "localhost" in settings.llm_base_url or "127.0.0.1" in settings.llm_base_url
         if not settings.llm_api_key and not is_local:
             raise ValueError("LLM_API_KEY / GEMINI_API_KEY is not set (not needed for a local Ollama URL).")
-        self.client = AsyncOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key or "ollama")
+        self.client = AsyncOpenAI(
+            base_url=settings.llm_base_url,
+            api_key=settings.llm_api_key or "ollama",
+            timeout=120,
+            max_retries=1,
+        )
         self.temperature, self.max_tokens = settings.llm_temperature, settings.llm_max_tokens
         self.extra = (
             {"reasoning_effort": settings.llm_reasoning_effort} if settings.llm_reasoning_effort else {}

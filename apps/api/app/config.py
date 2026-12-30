@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     llm_api_key: str = Field(default="", validation_alias=AliasChoices("LLM_API_KEY", "GEMINI_API_KEY"))
     chat_model: str = "gemini-3.8-flash"  # pinned for reproducible evals (decisions.md D8)
     fast_model: str = "gemini-3.5-flash-lite"  # query rewriting, LLM judge, reranking
+    llm_patience_s: float = 20  # CHAT_MODEL must start its answer in this time, else FAST_MODEL answers
     llm_temperature: float = 0.2
     llm_max_tokens: int = 1024
     llm_reasoning_effort: str | None = None  # e.g. "low" to cut latency on thinking models

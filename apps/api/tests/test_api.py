@@ -157,6 +157,31 @@ def test_file_of_a_document(client):
             conn.execute("UPDATE documents SET workspace_id = 'public' WHERE id = %s", (doc["id"],))
 
 
+def test_the_fast_model_answers_when_the_chat_model_hangs_or_fails(client, monkeypatch):
+    import asyncio
+
+    from app.config import get_settings
+    from app.main import app
+    from app.rag.llm import FakeLLM
+
+    class Busy(FakeLLM):
+        async def stream(self, messages, model, usage):
+            if model == get_settings().chat_model:
+                if self.fails:
+                    raise RuntimeError("503")
+                await asyncio.sleep(60)
+            async for piece in super().stream(messages, model, usage):
+                yield piece
+
+    monkeypatch.setattr(get_settings(), "llm_patience_s", 0.1)
+    for fails in (False, True):
+        busy = Busy()
+        busy.fails = fails
+        monkeypatch.setattr(app.state, "llm", busy)
+        done = client.post("/chat/sync", json={"message": "who is eligible"}).json()
+        assert done["model"] == get_settings().fast_model and done["citations"]
+
+
 def test_public_demo(client, monkeypatch):
     from app.config import get_settings
 

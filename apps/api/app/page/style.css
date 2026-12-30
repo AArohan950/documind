@@ -51,6 +51,7 @@ main { position: relative; display: flex; flex-direction: column; min-width: 0; 
 .sheet i:last-of-type { width: 60%; }
 .sheet .marked { height: 17px; margin: -3px -26px 8px -8px; background: var(--mark); }
 .sheet b { position: absolute; right: -58px; top: 53px; font-size: 15px; line-height: 17px; padding: 6px 9px 1px; background: var(--mark); color: var(--ink); }
+#add { margin-top: 24px; }
 #examples { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .question { width: fit-content; max-width: 90%; margin: 28px 0 10px auto; padding: 10px 16px 7px; background: var(--file); border-radius: 14px 14px 2px 14px; overflow-wrap: anywhere; }
 .question:first-child { margin-top: 0; }
