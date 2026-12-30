@@ -4,6 +4,10 @@
 
 [![Tests](https://github.com/Yagnik-Trivedi/documind/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Yagnik-Trivedi/documind/actions/workflows/ci.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE) [![Good first issues](https://img.shields.io/github/issues/Yagnik-Trivedi/documind/good%20first%20issue?label=good%20first%20issues&color=0e8a16)](https://github.com/Yagnik-Trivedi/documind/labels/good%20first%20issue)
 
+### [Try the live demo](https://documind-demo-c273.onrender.com)
+
+It runs on free hosting, so the first visit can take a minute. It answers questions about three made-up documents.
+
 ![An answer with its page number, and the cited page open beside it](docs/images/answer.png)
 
 _The screenshot shows a made-up sample document and the built-in test answers._
