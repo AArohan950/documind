@@ -2,6 +2,12 @@
 
 **Ask questions about your documents and get answers that cite the exact page, or say that it is not there.**
 
+[![Tests](https://github.com/Yagnik-Trivedi/documind-oss/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Yagnik-Trivedi/documind-oss/actions/workflows/ci.yml) [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE) [![Good first issues](https://img.shields.io/github/issues/Yagnik-Trivedi/documind-oss/good%20first%20issue?label=good%20first%20issues&color=0e8a16)](https://github.com/Yagnik-Trivedi/documind-oss/labels/good%20first%20issue)
+
+![An answer with its page number, and the cited page open beside it](docs/images/answer.png)
+
+_The screenshot shows a made-up sample document and the built-in test answers._
+
 Upload PDFs, ask questions in plain language, and get answers that link to the page they came from.
 When the documents don't say, DocuMind says so.
 
@@ -31,7 +37,9 @@ flowchart LR
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-## Quick start (Windows PowerShell)
+## Quick start
+
+The commands are for Windows PowerShell. For Mac and Linux, and to run it without an AI key, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Prerequisites: Docker Desktop, [uv](https://docs.astral.sh/uv/), Git, and **either** a free Gemini API key
 (Google AI Studio) **or** Ollama. [.env.example](.env.example) explains both.
