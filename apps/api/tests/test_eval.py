@@ -12,6 +12,7 @@ from app.db import make_pool
 from app.ingest import ingest_folder
 from app.migrate import migrate
 from app.rag.embed import make_embedder
+from app.rag.retrieve import retrieve
 
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("run_eval", ROOT / "evals" / "run_eval.py")
@@ -77,3 +78,31 @@ async def test_scores_repeat_after_reingest(tmp_path):
             await pool.close()
     assert runs[0] == runs[1]
     assert runs[0]["questions"] == len(golden)
+
+
+@pytest.mark.skipif(not TEST_DB, reason="TEST_DATABASE_URL not set")
+async def test_tied_dense_results_are_ordered_by_content(tmp_path):
+    settings = Settings(
+        database_url=TEST_DB,
+        embed_provider="fake",
+        embed_dim=256,
+        ts_config="english",
+        storage_dir=str(tmp_path),
+    )
+    with psycopg.connect(TEST_DB, autocommit=True) as conn:
+        conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+    await migrate(settings)
+    pool = make_pool(settings)
+    await pool.open()
+    try:
+        embedder = make_embedder(settings)
+        await ingest_folder(pool, settings, embedder, ROOT / "apps" / "api" / "samples")
+        qvec = embedder.embed(["anything"])[0]
+        async with pool.connection() as conn:
+            await conn.execute("UPDATE chunks SET embedding = %s", (qvec,))  # every distance now ties
+            cur = await conn.execute("SELECT content FROM chunks ORDER BY content")
+            expected = [row["content"] for row in await cur.fetchall()]
+        rows = await retrieve(pool, settings, "anything", qvec, settings.default_workspace, "dense")
+    finally:
+        await pool.close()
+    assert [row["content"] for row in rows] == expected
