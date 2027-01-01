@@ -13,17 +13,20 @@ Mode = Literal["hybrid", "dense", "lexical"]
 
 HYBRID_SQL = """
 WITH semantic AS (
-  SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> %(qvec)s) AS r
-  FROM chunks
-  WHERE workspace_id = %(ws)s
-  ORDER BY embedding <=> %(qvec)s
-  LIMIT %(k)s
+  SELECT id, ROW_NUMBER() OVER (ORDER BY distance, content) AS r
+  FROM (
+    SELECT id, content, embedding <=> %(qvec)s AS distance
+    FROM chunks
+    WHERE workspace_id = %(ws)s
+    ORDER BY embedding <=> %(qvec)s
+    LIMIT %(k)s
+  ) AS nearest
 ),
 lexical AS (
-  SELECT c.id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.tsv, q) DESC) AS r
+  SELECT c.id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.tsv, q) DESC, c.content) AS r
   FROM chunks c, websearch_to_tsquery(%(cfg)s::regconfig, %(q)s) AS q
   WHERE c.workspace_id = %(ws)s AND c.tsv @@ q
-  ORDER BY ts_rank_cd(c.tsv, q) DESC
+  ORDER BY ts_rank_cd(c.tsv, q) DESC, c.content
   LIMIT %(k)s
 ),
 fused AS (
@@ -39,7 +42,7 @@ FROM fused f
 JOIN chunks c ON c.id = f.id
 JOIN documents d ON d.id = c.document_id
 WHERE f.rrf > 0
-ORDER BY f.rrf DESC
+ORDER BY f.rrf DESC, c.content
 LIMIT %(k)s
 """
 
