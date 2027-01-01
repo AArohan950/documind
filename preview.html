@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocuMind — Design Preview</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: #12211b;
+    --soft: #4d5f57;
+    --muted: #6e8077;
+    --page: #ffffff;
+    --surface: #f7faf8;
+    --file: #d9e8df;
+    --file-hover: #cbe0d3;
+    --rule: #c2d6cb;
+    --go: #0b5a43;
+    --go-hover: #084735;
+    --on: #ffffff;
+    --mark: #ffe45e;
+    --mark-soft: #fff6bf;
+    --bad: #a3161f;
+    --shadow: 0 8px 24px rgba(18, 33, 27, 0.08);
+    --radius: 10px;
+  }
+
+  [data-theme="dark"] {
+    --ink: #e6efea;
+    --soft: #a3b5ac;
+    --muted: #7f948a;
+    --page: #111916;
+    --surface: #16221d;
+    --file: #1b2b24;
+    --file-hover: #22352d;
+    --rule: #2e453b;
+    --go: #7fd0b0;
+    --go-hover: #9be0c4;
+    --on: #08231a;
+    --mark: #705c00;
+    --mark-soft: #3a3108;
+    --bad: #ff9c9c;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html {
+    margin: 0;
+    background: var(--page);
+  }
+  body {
+    margin: 0;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Preview helper bar so reviewers can jump to all 3 required states */
+  .preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--rule);
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .preview-bar .label {
+    color: var(--soft);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .preview-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preview-tabs button {
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--page);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .preview-tabs button[aria-pressed="true"] {
+    background: var(--go);
+    color: var(--on);
+    border-color: var(--go);
+    font-weight: 600;
+  }
+  .preview-tabs button:hover:not([aria-pressed="true"]) {
+    background: var(--file);
+  }
+
+  /* Main 2 or 3 column workspace */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .workspace.has-source {
+    grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--go);
+    outline-offset: 2px;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* Sidebar */
+  aside {
+    background: var(--file);
+    border-right: 1px solid var(--rule);
+    padding: 20px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .mobile-close {
+    display: none;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    background: var(--page);
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--soft);
+    padding: 4px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--page);
+    color: var(--soft);
+    border: 1px solid var(--rule);
+  }
+
+  .doc-list, .chat-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .doc-card {
+    background: var(--page);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .doc-card .doc-title {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .doc-card .doc-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--soft);
+  }
+  .doc-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--go);
+    font-weight: 600;
+  }
+  .doc-status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--go);
+  }
+
+  .upload-box {
+    margin-top: 10px;
+    padding: 12px;
+    border: 2px dashed var(--go);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.35);
+    text-align: left;
+    transition: background 0.15s;
+  }
+  [data-theme="dark"] .upload-box {
+    background: rgba(0, 0, 0, 0.15);
+  }
+  .upload-box:hover {
+    background: var(--page);
+  }
+  .upload-box strong {
+    display: block;
+    color: var(--go);
+    font-size: 14px;
+  }
+  .upload-box span {
+    display: block;
+    font-size: 12px;
+    color: var(--soft);
+  }
+
+  .chat-list button {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .chat-list button:hover {
+    background: var(--page);
+  }
+  .chat-list button[aria-current="true"] {
+    background: var(--page);
+    border-color: var(--rule);
+    font-weight: 600;
+  }
+
+  /* Main conversation column */
+  main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--page);
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--rule);
+    flex-shrink: 0;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .menu-btn {
+    display: none;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .topbar-title {
+    font-size: 14px;
+    color: var(--soft);
+    font-weight: 500;
+  }
+  .btn-plain {
+    min-height: 38px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--rule);
+    background: var(--page);
+    color: var(--go);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .btn-plain:hover {
+    background: var(--file);
+  }
+
+  .talk {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px max(24px, calc(50% - 330px));
+  }
+
+  /* Start Page */
+  .welcome {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 12px 0;
+  }
+  .sheet {
+    position: relative;
+    width: 112px;
+    height: 136px;
+    padding: 22px 14px;
+    background: var(--page);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    box-shadow: 7px 7px 0 var(--file);
+  }
+  .sheet i {
+    display: block;
+    height: 5px;
+    margin-bottom: 10px;
+    background: var(--rule);
+    border-radius: 2px;
+  }
+  .sheet i:last-of-type { width: 58%; }
+  .sheet .marked {
+    height: 16px;
+    margin: -2px -22px 8px -6px;
+    background: var(--mark);
+  }
+  .sheet b {
+    position: absolute;
+    right: -54px;
+    top: 46px;
+    font-size: 13px;
+    line-height: 1;
+    padding: 6px 9px;
+    background: var(--mark);
+    color: var(--ink);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+  }
+  .welcome h2 {
+    margin: 4px 0 0;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    max-width: 14em;
+  }
+  .welcome p {
+    margin: 0;
+    font-size: 17px;
+    color: var(--soft);
+    max-width: 34em;
+  }
+  .example-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .example-card {
+    text-align: left;
+    padding: 12px 14px;
+    min-height: 44px;
+    border-radius: var(--radius);
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.4;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .example-card:hover {
+    background: var(--file);
+    border-color: var(--go);
+  }
+  .example-card span {
+    display: block;
+    font-size: 12px;
+    color: var(--go);
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+
+  /* Conversation Messages */
+  .thread {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .question-bubble {
+    align-self: flex-end;
+    max-width: 88%;
+    padding: 11px 16px;
+    background: var(--file);
+    border-radius: 16px 16px 4px 16px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .answer-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .answer-body {
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .answer-body p {
+    margin: 0 0 12px;
+  }
+  .answer-body p:last-child {
+    margin-bottom: 0;
+  }
+  .cite {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    margin: 0 3px;
+    padding: 1px 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--mark);
+    border: 1px solid transparent;
+    border-radius: 5px;
+    vertical-align: baseline;
+  }
+  .cite:hover {
+    filter: brightness(0.96);
+  }
+  .cite[aria-expanded="true"] {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 2px var(--mark-soft);
+  }
+
+  /* Sources strip under answer */
+  .sources-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .sources-strip-label {
+    width: 100%;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--soft);
+  }
+  .source-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    background: var(--page);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .source-chip strong {
+    background: var(--mark);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .source-chip[aria-pressed="true"] {
+    border-color: var(--go);
+    background: var(--file);
+  }
+
+  .feedback {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--soft);
+  }
+  .feedback button {
+    min-height: 36px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    background: var(--page);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .feedback button[aria-pressed="true"] {
+    background: var(--go);
+    color: var(--on);
+    border-color: var(--go);
+    font-weight: 600;
+  }
+
+  /* Ask box */
+  .ask-form {
+    padding: 12px max(24px, calc(50% - 330px)) 16px;
+    border-top: 1px solid var(--rule);
+    background: var(--page);
+  }
+  .ask-box {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--soft);
+    border-radius: var(--radius);
+    background: var(--page);
+  }
+  .ask-box:focus-within {
+    border-color: var(--go);
+    box-shadow: 0 0 0 2px var(--go);
+  }
+  .ask-box textarea {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    resize: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    padding: 8px 6px;
+    max-height: 120px;
+  }
+  .ask-box button {
+    min-height: 42px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 0;
+    background: var(--go);
+    color: var(--on);
+    font-weight: 600;
+  }
+  .ask-box button:hover {
+    background: var(--go-hover);
+  }
+  .ask-hint {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--soft);
+  }
+
+  /* Source Viewer Pane */
+  .source-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-left: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  .source-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--page);
+    border-bottom: 1px solid var(--rule);
+  }
+  .source-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .source-page-pill {
+    display: inline-block;
+    width: fit-content;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--mark);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .source-header h2 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .source-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .source-quote {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--mark);
+    color: var(--ink);
+    border-radius: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .source-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .source-actions a {
+    color: var(--go);
+    font-weight: 600;
+  }
+
+  /* Mock rendered PDF sheet inside the source viewer */
+  .pdf-mock {
+    background: #ffffff;
+    color: #1c2420;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .pdf-mock-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #5c6b63;
+    border-bottom: 1px solid #e2ebe6;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+  .pdf-mock h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  .pdf-mock p {
+    margin: 0 0 10px;
+  }
+  .pdf-highlight {
+    background: #ffe45e;
+    padding: 2px 4px;
+    border-radius: 3px;
+  }
+
+  /* Mobile / 375px responsiveness */
+  @media (max-width: 900px) {
+    .workspace,
+    .workspace.has-source {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+    main {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+    }
+    aside {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      width: 100%;
+    }
+    aside.open {
+      display: flex;
+    }
+    .mobile-close {
+      display: inline-flex;
+      align-items: center;
+    }
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+    }
+    .topbar {
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .topbar-title {
+      display: none;
+    }
+    .talk {
+      padding: 16px 14px;
+      overflow-x: hidden;
+    }
+    .ask-form {
+      padding: 10px 14px 12px;
+    }
+    .ask-box {
+      width: 100%;
+      max-width: 100%;
+    }
+    .sheet {
+      display: none;
+    }
+    .source-pane {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      z-index: 40;
+      border-left: 0;
+    }
+    .preview-bar {
+      flex-wrap: wrap;
+      padding: 6px 12px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="preview-bar" role="region" aria-label="Design preview controls">
+  <span class="label">Preview state:</span>
+  <div class="preview-tabs">
+    <button type="button" data-view="start" aria-pressed="false">1. Start page</button>
+    <button type="button" data-view="answer" aria-pressed="false">2. Answer + sources</button>
+    <button type="button" data-view="source" aria-pressed="true">3. Open source</button>
+    <button type="button" id="themeBtn" aria-pressed="false">Dark mode</button>
+  </div>
+</div>
+
+<div class="workspace has-source" id="workspace">
+  <aside id="sidebar" aria-label="Documents and earlier questions">
+    <div class="brand">
+      <h1>
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="4" y="3" width="20" height="26" rx="3" fill="#0b5a43"/>
+          <rect x="8" y="6" width="18" height="23" rx="2" fill="#ffffff" stroke="#b9cfc3"/>
+          <rect x="11" y="12" width="12" height="4" rx="1" fill="#ffe45e"/>
+          <rect x="11" y="19" width="9" height="2.5" rx="1" fill="#b9cfc3"/>
+        </svg>
+        DocuMind
+      </h1>
+      <button type="button" class="mobile-close" id="closeSidebar">Done</button>
+    </div>
+
+    <details open>
+      <summary>Documents <span class="badge">3 ready</span></summary>
+      <ul class="doc-list">
+        <li class="doc-card">
+          <span class="doc-title">Hostel Rules &amp; Curfew 2027.pdf</span>
+          <span class="doc-meta"><span>18 pages</span><span class="doc-status">Ready</span></span>
+        </li>
+        <li class="doc-card">
+          <span class="doc-title">Merit Scholarship Handbook.pdf</span>
+          <span class="doc-meta"><span>24 pages</span><span class="doc-status">Ready</span></span>
+        </li>
+        <li class="doc-card">
+          <span class="doc-title">Student Leave Policy.pdf</span>
+          <span class="doc-meta"><span>9 pages</span><span class="doc-status">Ready</span></span>
+        </li>
+      </ul>
+      <div class="upload-box" tabindex="0" role="button" aria-label="Add documents">
+        <strong>+ Add documents</strong>
+        <span>Drop PDF, Markdown, or text files here</span>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Earlier questions</summary>
+      <ul class="chat-list">
+        <li><button type="button" aria-current="true" data-action="show-answer">Late-night entry &amp; scholarship rules</button></li>
+        <li><button type="button" data-action="show-answer">Medical leave extension process</button></li>
+      </ul>
+    </details>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" id="openSidebar" aria-expanded="false">Docs (3)</button>
+        <span class="topbar-title" id="topbarTitle">Hostel &amp; scholarship rules</span>
+      </div>
+      <button type="button" class="btn-plain" id="newChatBtn">New conversation</button>
+    </div>
+
+    <div class="talk" id="talk" tabindex="0" aria-label="Conversation">
+      <!-- State 1: Start Page -->
+      <section class="welcome" id="welcomeView" hidden>
+        <div class="sheet" aria-hidden="true">
+          <i></i><i></i><i class="marked"></i><i></i><i></i>
+          <b>Page 4</b>
+        </div>
+        <h2>Ask your documents. See the exact page.</h2>
+        <p>Every answer links to the page it came from. If your documents don't cover it, DocuMind tells you.</p>
+        <div class="example-grid">
+          <button type="button" class="example-card" data-action="show-answer">
+            <span>Hostel &amp; Scholarship</span>
+            What is the hostel gate curfew and can I keep my scholarship on medical leave?
+          </button>
+          <button type="button" class="example-card" data-action="show-answer">
+            <span>Leave Policy</span>
+            How many days in advance must I apply for academic conference leave?
+          </button>
+        </div>
+      </section>
+
+      <!-- State 2: Answer with sources -->
+      <section class="thread" id="threadView">
+        <div class="question-bubble">
+          What is the hostel gate curfew and can I keep my scholarship on medical leave?
+        </div>
+
+        <article class="answer-card" aria-label="Answer">
+          <div class="answer-body">
+            <p>
+              The main hostel gate closes at <strong>10:30 PM</strong> on weekdays and <strong>11:30 PM</strong> on weekends. Students returning later must submit an overnight pass in the portal before 8:00 PM
+              <button type="button" class="cite" data-cite="hostel" aria-expanded="true">Hostel Rules · Page 4</button>.
+            </p>
+            <p>
+              Yes, you keep your Merit Scholarship during approved medical leave for up to <strong>30 days per semester</strong>, provided you upload a signed hospital certificate within 7 days of returning
+              <button type="button" class="cite" data-cite="scholarship" aria-expanded="false">Scholarship Handbook · Page 12</button>.
+            </p>
+          </div>
+
+          <div class="sources-strip" aria-label="Cited sources">
+            <span class="sources-strip-label">Sources used (click to inspect page)</span>
+            <button type="button" class="source-chip" data-cite="hostel" aria-pressed="true">
+              <strong>Page 4</strong> Hostel Rules &amp; Curfew 2027.pdf
+            </button>
+            <button type="button" class="source-chip" data-cite="scholarship" aria-pressed="false">
+              <strong>Page 12</strong> Merit Scholarship Handbook.pdf
+            </button>
+          </div>
+
+          <div class="feedback">
+            <span>Was this helpful?</span>
+            <button type="button" class="fb-btn" aria-pressed="true">Helpful</button>
+            <button type="button" class="fb-btn" aria-pressed="false">Not helpful</button>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <form class="ask-form" onsubmit="event.preventDefault()">
+      <div class="ask-box">
+        <textarea id="questionInput" rows="1" placeholder="Ask a follow-up question…" aria-label="Your question"></textarea>
+        <button type="submit">Ask</button>
+      </div>
+      <p class="ask-hint">Answers can be wrong. Open the cited page to verify.</p>
+    </form>
+  </main>
+
+  <!-- State 3: Open Source Pane -->
+  <section class="source-pane" id="sourcePane" aria-labelledby="sourceTitle">
+    <header class="source-header">
+      <div class="source-title-wrap">
+        <span class="source-page-pill" id="sourcePageBadge">Page 4 of 18</span>
+        <h2 id="sourceTitle" tabindex="-1">Hostel Rules &amp; Curfew 2027.pdf</h2>
+      </div>
+      <button type="button" class="btn-plain" id="closeSourceBtn">Close</button>
+    </header>
+
+    <div class="source-body">
+      <blockquote class="source-quote" id="sourceQuote">
+        “Section 3.2 — Gate Timings: The main hostel gate closes at 10:30 PM Monday–Friday and 11:30 PM on Saturdays and Sundays. Late entry requires an approved portal pass submitted before 8:00 PM.”
+      </blockquote>
+
+      <div class="source-actions">
+        <span>Highlighted passage on cited page</span>
+        <a href="#preview-pdf" onclick="event.preventDefault()">Open PDF in new tab</a>
+      </div>
+
+      <div class="pdf-mock" id="pdfMock">
+        <div class="pdf-mock-head">
+          <span id="pdfDocName">Hostel Rules &amp; Curfew 2027</span>
+          <span id="pdfPageNum">Page 4</span>
+        </div>
+        <h3 id="pdfHeading">3.2 Gate Timings &amp; Late Entry</h3>
+        <p id="pdfBefore">Residents are expected to sign in at the security desk using their student ID card after 9:00 PM. Guests must vacate the hostel premises by 8:30 PM.</p>
+        <p><mark class="pdf-highlight" id="pdfHighlight">The main hostel gate closes at 10:30 PM Monday–Friday and 11:30 PM on Saturdays and Sundays. Late entry requires an approved portal pass submitted before 8:00 PM.</mark></p>
+        <p id="pdfAfter">Repeated unexcused late entries (more than three in a single month) will be reported to the residential warden.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const SOURCES = {
+    hostel: {
+      title: "Hostel Rules & Curfew 2027.pdf",
+      pageBadge: "Page 4 of 18",
+      shortPage: "Page 4",
+      docName: "Hostel Rules & Curfew 2027",
+      heading: "3.2 Gate Timings & Late Entry",
+      quote: "“Section 3.2 — Gate Timings: The main hostel gate closes at 10:30 PM Monday–Friday and 11:30 PM on Saturdays and Sundays. Late entry requires an approved portal pass submitted before 8:00 PM.”",
+      before: "Residents are expected to sign in at the security desk using their student ID card after 9:00 PM. Guests must vacate the hostel premises by 8:30 PM.",
+      highlight: "The main hostel gate closes at 10:30 PM Monday–Friday and 11:30 PM on Saturdays and Sundays. Late entry requires an approved portal pass submitted before 8:00 PM.",
+      after: "Repeated unexcused late entries (more than three in a single month) will be reported to the residential warden."
+    },
+    scholarship: {
+      title: "Merit Scholarship Handbook.pdf",
+      pageBadge: "Page 12 of 24",
+      shortPage: "Page 12",
+      docName: "Merit Scholarship Handbook",
+      heading: "6.4 Medical Leave & Stipend Continuity",
+      quote: "“Section 6.4 — Medical Leave: Merit Scholarship recipients retain full stipend eligibility during approved medical leave for up to 30 days per semester, provided a signed hospital certificate is uploaded within 7 days of return.”",
+      before: "Scholarship disbursements are paused only when a student takes unapproved leave or drops below the minimum 75% attendance threshold without documentation.",
+      highlight: "Merit Scholarship recipients retain full stipend eligibility during approved medical leave for up to 30 days per semester, provided a signed hospital certificate is uploaded within 7 days of return.",
+      after: "Extensions beyond 30 days require review by the Dean of Student Affairs."
+    }
+  };
+
+  const workspace = document.getElementById("workspace");
+  const welcomeView = document.getElementById("welcomeView");
+  const threadView = document.getElementById("threadView");
+  const sourcePane = document.getElementById("sourcePane");
+  const topbarTitle = document.getElementById("topbarTitle");
+  const sidebar = document.getElementById("sidebar");
+  const openSidebarBtn = document.getElementById("openSidebar");
+  const closeSidebarBtn = document.getElementById("closeSidebar");
+  const viewButtons = document.querySelectorAll("[data-view]");
+  const themeBtn = document.getElementById("themeBtn");
+
+  function setView(mode) {
+    viewButtons.forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.view === mode));
+    });
+
+    if (mode === "start") {
+      welcomeView.hidden = false;
+      threadView.hidden = true;
+      sourcePane.hidden = true;
+      workspace.classList.remove("has-source");
+      topbarTitle.textContent = "New conversation";
+    } else if (mode === "answer") {
+      welcomeView.hidden = true;
+      threadView.hidden = false;
+      sourcePane.hidden = true;
+      workspace.classList.remove("has-source");
+      topbarTitle.textContent = "Hostel & scholarship rules";
+      updateCiteStates(null);
+    } else {
+      welcomeView.hidden = true;
+      threadView.hidden = false;
+      sourcePane.hidden = false;
+      workspace.classList.add("has-source");
+      topbarTitle.textContent = "Hostel & scholarship rules";
+      openSource("hostel", false);
+    }
+  }
+
+  function updateCiteStates(activeKey) {
+    document.querySelectorAll(".cite").forEach(btn => {
+      btn.setAttribute("aria-expanded", String(btn.dataset.cite === activeKey));
+    });
+    document.querySelectorAll(".source-chip").forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.cite === activeKey));
+    });
+  }
+
+  function openSource(key, focusTitle = true) {
+    const src = SOURCES[key];
+    if (!src) return;
+    document.getElementById("sourcePageBadge").textContent = src.pageBadge;
+    document.getElementById("sourceTitle").textContent = src.title;
+    document.getElementById("sourceQuote").textContent = src.quote;
+    document.getElementById("pdfDocName").textContent = src.docName;
+    document.getElementById("pdfPageNum").textContent = src.shortPage;
+    document.getElementById("pdfHeading").textContent = src.heading;
+    document.getElementById("pdfBefore").textContent = src.before;
+    document.getElementById("pdfHighlight").textContent = src.highlight;
+    document.getElementById("pdfAfter").textContent = src.after;
+
+    sourcePane.hidden = false;
+    workspace.classList.add("has-source");
+    updateCiteStates(key);
+    viewButtons.forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.view === "source"));
+    });
+    if (focusTitle) {
+      document.getElementById("sourceTitle").focus();
+    }
+  }
+
+  viewButtons.forEach(btn => {
+    btn.addEventListener("click", () => setView(btn.dataset.view));
+  });
+
+  document.querySelectorAll("[data-action='show-answer']").forEach(btn => {
+    btn.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      setView("answer");
+    });
+  });
+
+  document.getElementById("newChatBtn").addEventListener("click", () => setView("start"));
+
+  document.querySelectorAll("[data-cite]").forEach(btn => {
+    btn.addEventListener("click", () => openSource(btn.dataset.cite, true));
+  });
+
+  document.getElementById("closeSourceBtn").addEventListener("click", () => {
+    setView("answer");
+  });
+
+  document.querySelectorAll(".fb-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".fb-btn").forEach(b => b.setAttribute("aria-pressed", "false"));
+      btn.setAttribute("aria-pressed", "true");
+    });
+  });
+
+  openSidebarBtn.addEventListener("click", () => {
+    sidebar.classList.add("open");
+    openSidebarBtn.setAttribute("aria-expanded", "true");
+    closeSidebarBtn.focus();
+  });
+
+  closeSidebarBtn.addEventListener("click", () => {
+    sidebar.classList.remove("open");
+    openSidebarBtn.setAttribute("aria-expanded", "false");
+    openSidebarBtn.focus();
+  });
+
+  themeBtn.addEventListener("click", () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+    themeBtn.setAttribute("aria-pressed", String(!isDark));
+    themeBtn.textContent = isDark ? "Dark mode" : "Light mode";
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (sidebar.classList.contains("open")) {
+        sidebar.classList.remove("open");
+        openSidebarBtn.setAttribute("aria-expanded", "false");
+        openSidebarBtn.focus();
+      } else if (!sourcePane.hidden) {
+        setView("answer");
+      }
+    }
+  });
+
+  const initialView = new URLSearchParams(location.search).get("view");
+  if (initialView === "start" || initialView === "answer" || initialView === "source") {
+    setView(initialView);
+  }
+</script>
+</body>
+</html>
