@@ -58,9 +58,9 @@ def _ocr_language() -> str | None:
     """Return Tesseract language string if Tesseract/tessdata is installed, else None."""
     try:
         tessdata = Path(pymupdf.get_tessdata())
+        langs = [lang for lang in ("eng", "hin", "guj") if (tessdata / f"{lang}.traineddata").is_file()]
     except Exception:
         return None
-    langs = [lang for lang in ("eng", "hin", "guj") if (tessdata / f"{lang}.traineddata").is_file()]
     return "+".join(langs) if langs else None
 
 
